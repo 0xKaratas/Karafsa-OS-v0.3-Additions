@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Root-owned, no-argument helper. Receives a single operation on stdin.
+set -euo pipefail
+IFS= read -r action || exit 2
+case "$action" in
+  create-user)
+    IFS= read -r username || exit 2
+    IFS= read -r password || exit 2
+    [[ "$username" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || { echo "invalid username" >&2; exit 2; }
+    [[ "$username" != root ]] || { echo "reserved username" >&2; exit 2; }
+    [[ ${#password} -ge 12 && "$password" != *:* && "$password" != *$'\n'* ]] || { echo "password must be at least 12 characters" >&2; exit 2; }
+    if ! id "$username" >/dev/null 2>&1; then
+      /usr/sbin/useradd -m -s /bin/bash -G sudo -- "$username"
+    fi
+    printf '%s:%s\n' "$username" "$password" | /usr/sbin/chpasswd
+    ;;
+  set-timezone)
+    IFS= read -r timezone || exit 2
+    [[ "$timezone" =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ ]] || { echo "invalid timezone" >&2; exit 2; }
+    [[ -f "/usr/share/zoneinfo/$timezone" ]] || { echo "unknown timezone" >&2; exit 2; }
+    /usr/bin/timedatectl set-timezone "$timezone"
+    ;;
+  *) echo "unsupported operation" >&2; exit 2 ;;
+esac

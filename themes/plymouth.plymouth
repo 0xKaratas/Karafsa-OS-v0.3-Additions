@@ -1,0 +1,8 @@
+[Plymouth Boot Logo]
+Name=karaFSA
+Description=karaFSA OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/karafsa
+ScriptFile=/usr/share/plymouth/themes/karafsa/karafsa.script

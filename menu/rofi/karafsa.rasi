@@ -1,0 +1,73 @@
+* {
+  bg:       #0d0d17;
+  bg1:      #151524;
+  bg2:      #1c1c2e;
+  fg:       #d6d6e0;
+  mut:      #7a7a95;
+  acc:      #367bf0;
+  acc2:     #00d4b8;
+  line:     #2a2a44;
+
+  background-color: transparent;
+  text-color:       @fg;
+  font:             "JetBrains Mono 11";
+}
+
+window {
+  background-color: @bg;
+  border:            1px;
+  border-color:      @acc;
+  border-radius:     8px;
+  width:             580px;
+  padding:           14px;
+}
+
+mainbox {
+  children: [ inputbar, listview ];
+  spacing:  10px;
+}
+
+inputbar {
+  children:      [ prompt, entry ];
+  background-color: @bg1;
+  border:            1px;
+  border-color:      @line;
+  border-radius:     6px;
+  padding:           9px 12px;
+  spacing:           8px;
+}
+
+prompt {
+  text-color: @acc;
+  font:       "JetBrains Mono Bold 11";
+}
+
+entry {
+  text-color:  @fg;
+  placeholder: "ara…";
+  placeholder-color: @mut;
+}
+
+listview {
+  lines:          10;
+  spacing:        3px;
+  scrollbar:      false;
+  fixed-height:   false;
+  dynamic:        true;
+}
+
+element {
+  padding:       8px 12px;
+  border-radius: 6px;
+  border:        0px 0px 0px 3px;
+  border-color:  transparent;
+}
+element normal.normal  { background-color: transparent; text-color: @fg; }
+element alternate.normal { background-color: @bg1; text-color: @fg; }
+element selected.normal {
+  background-color: @bg2;
+  text-color:        @acc;
+  border-color:      @acc;
+}
+element-text { text-color: inherit; vertical-align: 0.5; }
+element-icon { size: 18px; padding: 0 8px 0 0; }

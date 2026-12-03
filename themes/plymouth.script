@@ -1,0 +1,70 @@
+// karaFSA Plymouth script — logo + yumusak fade-in + nabiz eden ilerleme
+// noktalari. Renk cagrilari orijinal dosyadaki stille ayni birakildi
+// (Image.Text(metin, r, g, b) — 0x36/0x7b/0xf0 gibi ham hex degerler).
+// NOT: Plymouth surumune gore bu API 0-255 yerine 0.0-1.0 bekleyebilir;
+// gercek cihazda metin beklenenden soluk/beyaz cikarsa degerleri 255'e
+// bolmek (orn. 0x36/255.0) dogru duzeltme olur — bunu test edemedigim
+// icin orijinal calisan stili bozmadan koruyorum.
+
+Window.SetBackgroundTopColor(0x0d, 0x0d, 0x17);
+Window.SetBackgroundBottomColor(0x0d, 0x0d, 0x17);
+
+logo.image = Image("logo-hat.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(Window.GetHeight() / 2 - logo.image.GetHeight() / 2 - 20);
+logo.sprite.SetOpacity(0);
+
+title.image = Image.Text("karaFSA OS 0.3", 0x36, 0x7b, 0xf0);
+title.sprite = Sprite(title.image);
+title.sprite.SetPosition(
+    Window.GetWidth() / 2 - title.image.GetWidth() / 2,
+    Window.GetHeight() / 2 + logo.image.GetHeight() / 2 + 40, 10);
+title.sprite.SetOpacity(0);
+
+sub.image = Image.Text("guvenlik odakli is istasyonu", 0x7a, 0x7a, 0x95);
+sub.sprite = Sprite(sub.image);
+sub.sprite.SetPosition(
+    Window.GetWidth() / 2 - sub.image.GetWidth() / 2,
+    Window.GetHeight() / 2 + logo.image.GetHeight() / 2 + 72, 10);
+sub.sprite.SetOpacity(0);
+
+# uc noktali "yukleniyor" nabzi, alt yazinin altinda
+dot_count = 3;
+dot_spacing = 22;
+for (i = 0; i < dot_count; i++) {
+  dot_image[i] = Image.Text("•", 0x36, 0x7b, 0xf0);
+  dot_sprite[i] = Sprite(dot_image[i]);
+  dot_sprite[i].SetPosition(
+      Window.GetWidth() / 2 + (i - 1) * dot_spacing - dot_image[i].GetWidth() / 2,
+      Window.GetHeight() / 2 + logo.image.GetHeight() / 2 + 104, 10);
+}
+
+frame = 0;
+fun refresh() {
+  frame++;
+
+  # ilk ~40 karede logo/baslik/alt-baslik yumusakca belirir
+  fade = frame / 40;
+  if (fade > 1) fade = 1;
+  logo.sprite.SetOpacity(fade);
+  title.sprite.SetOpacity(fade);
+  sub.sprite.SetOpacity(fade);
+
+  # uc nokta sirayla parlayip soner (klasik "yukleniyor" nabzi)
+  for (i = 0; i < dot_count; i++) {
+    phase = (frame / 6 + i * 3) % 12;
+    if (phase < 6) {
+      pulse = 0.35 + 0.65 * (phase / 6);
+    } else {
+      pulse = 0.35 + 0.65 * ((12 - phase) / 6);
+    }
+    dot_sprite[i].SetOpacity(pulse);
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun quit_callback() {
+  for (i = 0; i < dot_count; i++) { dot_sprite[i].SetOpacity(0); }
+}
+Plymouth.SetQuitFunction(quit_callback);

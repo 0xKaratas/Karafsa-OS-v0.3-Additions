@@ -1,0 +1,12 @@
+configuration {
+  modi: "drun,run";
+  font: "JetBrains Mono 11";
+  show-icons: true;
+  icon-theme: "Papirus-Dark";
+  display-drun: "uygulama";
+  display-run: "komut";
+  matching: "fuzzy";
+  case-sensitive: false;
+  sidebar-mode: false;
+}
+@theme "karafsa"

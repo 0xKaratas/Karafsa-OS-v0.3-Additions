@@ -1,0 +1,73 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# kai — karaFSA agent istemcisi (socat yoksa python fallback)
+set -u
+SOCK="${KARAFSA_SOCK:-/run/karafsa/agent.sock}"
+CMD="${1:-status}"
+KAI_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+
+send() {
+  if command -v socat >/dev/null 2>&1; then
+    printf '%s\n' "$1" | socat -T10 - UNIX-CONNECT:"$SOCK" 2>/dev/null
+  else
+    python3 "$KAI_DIR/send.py" "$1" 2>/dev/null
+  fi
+}
+
+case "$CMD" in
+  status)
+    R=$(send '{"cmd":"status"}')
+    if [ -z "$R" ]; then
+      echo "agentd kapali. baslat: python3 $KAI_DIR/karafsa_agentd.py"
+      exit 1
+    fi
+    echo "$R" | python3 -m json.tool 2>/dev/null || echo "$R"
+    ;;
+  engage)
+    shift
+    T="${1:?kullanim: kai engage <hedef> [gorev]}"
+    G="${2:-tam pentest}"
+    R=$(python3 - "$T" "$G" <<'PY'
+import json, sys
+print(json.dumps({"cmd": "engage", "target": sys.argv[1],
+                  "goal": sys.argv[2], "yolo": False}))
+PY
+)
+    send "$R"
+    echo "[*] engagement baslatildi. izlemek icin: kai log"
+    ;;
+  log)
+    LOGDIR="${KARAFSA_LOG:-$HOME/karafsa-logs}"
+    [ -d "$LOGDIR" ] || { echo "log yok: $LOGDIR"; exit 1; }
+    tail -n 50 -f "$LOGDIR"/events-*.jsonl | python3 -c '
+import sys, json
+for line in sys.stdin:
+    try:
+        e = json.loads(line)
+    except Exception:
+        continue
+    print("%-16s %-8s %s %s" % (e.get("kind", "?"), e.get("agent", ""),
+          e.get("host", ""), e.get("err", e.get("task", ""))))
+'
+    ;;
+  doctor)
+    R=$(send '{"cmd":"doctor"}')
+    if [ -z "$R" ]; then
+      echo "agentd kapali. baslat: python3 $KAI_DIR/karafsa_agentd.py"
+      exit 1
+    fi
+    echo "$R" | python3 -c '
+import sys, json
+try:
+    d = json.loads(sys.stdin.read())
+    print(d.get("text", d))
+except Exception:
+    print(sys.stdin.read() if False else "")'
+    ;;
+  resume)
+    R=$(send '{"cmd":"status"}')
+    echo "$R"
+    echo "[*] checkpoint temizlemek icin: rm -f /var/lib/karafsa/checkpoints/*.done"
+    ;;
+  *)
+    echo "kullanim: kai status | kai engage <hedef> [gorev] | kai log | kai doctor | kai resume" ;;
+esac

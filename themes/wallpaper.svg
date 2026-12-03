@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+ <defs>
+  <radialGradient id="base" cx="50%" cy="42%" r="78%">
+   <stop offset="0%" stop-color="#141c33"/>
+   <stop offset="55%" stop-color="#0f0f1c"/>
+   <stop offset="100%" stop-color="#0a0a12"/>
+  </radialGradient>
+  <radialGradient id="vignette" cx="50%" cy="50%" r="75%">
+   <stop offset="60%" stop-color="#000000" stop-opacity="0"/>
+   <stop offset="100%" stop-color="#000000" stop-opacity="0.55"/>
+  </radialGradient>
+  <linearGradient id="ring-fade" x1="0%" y1="0%" x2="100%" y2="100%">
+   <stop offset="0%" stop-color="#367bf0" stop-opacity="0.75"/>
+   <stop offset="100%" stop-color="#00d4b8" stop-opacity="0.35"/>
+  </linearGradient>
+  <pattern id="grid-fine" width="24" height="24" patternUnits="userSpaceOnUse">
+   <path d="M24 0H0v24" fill="none" stroke="#161626" stroke-width="1"/>
+  </pattern>
+  <pattern id="grid-coarse" width="120" height="120" patternUnits="userSpaceOnUse">
+   <path d="M120 0H0v120" fill="none" stroke="#1f1f36" stroke-width="1"/>
+  </pattern>
+ </defs>
+
+ <rect width="1920" height="1080" fill="url(#base)"/>
+ <rect width="1920" height="1080" fill="url(#grid-fine)"/>
+ <rect width="1920" height="1080" fill="url(#grid-coarse)"/>
+
+ <!-- HUD/reticle motifi: ic ice halkalar + dort yonlu kose tiklemeleri -->
+ <g transform="translate(960,470)">
+  <circle r="230" fill="none" stroke="url(#ring-fade)" stroke-width="1.5" opacity="0.55"/>
+  <circle r="272" fill="none" stroke="#367bf0" stroke-width="1" opacity="0.22"/>
+  <circle r="188" fill="none" stroke="#00d4b8" stroke-width="1" opacity="0.18" stroke-dasharray="2 10"/>
+
+  <g stroke="#367bf0" stroke-width="2" opacity="0.6" stroke-linecap="round">
+   <path d="M-272,-18 V-46 M-272,18 V46"/>
+   <path d="M272,-18 V-46 M272,18 V46"/>
+   <path d="M-18,-272 H-46 M18,-272 H46"/>
+   <path d="M-18,272 H-46 M18,272 H46"/>
+  </g>
+ </g>
+
+ <!-- ince yatay "tarama" cizgileri + kose etiketleri -->
+ <g stroke="#2a2a44" stroke-width="1" opacity="0.5">
+  <line x1="0" y1="140" x2="1920" y2="140"/>
+  <line x1="0" y1="940" x2="1920" y2="940"/>
+ </g>
+ <g fill="#367bf0" opacity="0.7" font-family="monospace" font-size="13" letter-spacing="2">
+  <text x="60" y="130">// KARAFSA::BOOT</text>
+  <text x="1860" y="130" text-anchor="end">SEC-OS</text>
+  <text x="60" y="965">0x0D0D17</text>
+  <text x="1860" y="965" text-anchor="end">v0.3</text>
+ </g>
+
+ <text x="960" y="500" font-family="monospace" font-weight="700" font-size="88"
+       fill="#e8e8f2" text-anchor="middle" letter-spacing="20">karaFSA</text>
+ <text x="960" y="562" font-family="monospace" font-size="24"
+       fill="#367bf0" text-anchor="middle" letter-spacing="9">OFFENSIVE SECURITY OS</text>
+
+ <rect width="1920" height="1080" fill="url(#vignette)"/>
+</svg>

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=karaFSA Agent
+Comment=Agent durum ve gunluk
+Exec=kitty -e kai
+Icon=karafsa-hat
+Terminal=false
+Categories=System;

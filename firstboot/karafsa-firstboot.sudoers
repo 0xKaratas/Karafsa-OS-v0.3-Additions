@@ -1,0 +1,2 @@
+# Only the root-owned validation helper may run without a password.
+karafsa ALL=(root) NOPASSWD: /usr/local/sbin/karafsa-firstboot-helper

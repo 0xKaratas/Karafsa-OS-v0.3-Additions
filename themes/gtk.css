@@ -1,0 +1,89 @@
+/* karaFSA GTK3/GTK4 tema eki — ana tema (Adwaita-dark vb.) uzerine biner,
+   sadece karaFSA renklerini ve birkac ince dokunusu uygular. */
+
+@define-color theme_bg_color          #0d0d17;
+@define-color theme_fg_color          #d6d6e0;
+@define-color theme_base_color        #151524;
+@define-color theme_selected_bg_color #367bf0;
+@define-color theme_selected_fg_color #0d0d17;
+@define-color borders                 #2a2a44;
+@define-color accent2                 #00d4b8;
+@define-color warning                 #f5a524;
+@define-color error_color             #ef4444;
+
+* { outline-color: alpha(#367bf0, 0.55); }
+
+window, dialog, popover {
+  background-color: #0d0d17;
+  color: #d6d6e0;
+}
+
+headerbar {
+  background-color: #151524;
+  border-bottom: 1px solid #2a2a44;
+  box-shadow: none;
+  padding: 4px 6px;
+}
+headerbar .title { font-weight: 600; }
+
+button {
+  background-color: #151524;
+  color: #d6d6e0;
+  border: 1px solid #2a2a44;
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+button:hover        { background-color: #1c1c2e; border-color: #367bf0; }
+button:active        { background-color: #367bf0; color: #0d0d17; }
+button:disabled      { color: #7a7a95; border-color: #2a2a44; }
+button.suggested-action { background-color: #367bf0; color: #0d0d17; border-color: #367bf0; }
+button.destructive-action { background-color: #ef4444; color: #0d0d17; border-color: #ef4444; }
+
+row:selected, button:checked {
+  background-color: #367bf0;
+  color: #0d0d17;
+}
+row:hover:not(:selected) { background-color: #151524; }
+
+entry, textview {
+  background-color: #151524;
+  color: #d6d6e0;
+  border: 1px solid #2a2a44;
+  border-radius: 6px;
+  caret-color: #367bf0;
+}
+entry:focus-within, textview:focus-within { border-color: #367bf0; }
+entry selection, textview selection { background-color: #367bf0; color: #0d0d17; }
+
+check, radio {
+  background-color: #151524;
+  border: 1px solid #2a2a44;
+  border-radius: 3px;
+}
+check:checked, radio:checked { background-color: #367bf0; border-color: #367bf0; }
+
+scrollbar { background-color: transparent; }
+scrollbar slider {
+  background-color: #2a2a44;
+  border-radius: 999px;
+  min-width: 6px; min-height: 6px;
+}
+scrollbar slider:hover { background-color: #367bf0; }
+
+tooltip {
+  background-color: #151524;
+  color: #d6d6e0;
+  border: 1px solid #2a2a44;
+  border-radius: 6px;
+}
+
+progressbar progress    { background-color: #367bf0; border-radius: 999px; }
+progressbar trough      { background-color: #151524; border-radius: 999px; }
+
+separator { background-color: #2a2a44; }
+
+/* durum/uyari vurgulari — araclarin kendi siniflari varsa kullanabilir */
+.karafsa-ok      { color: #00d4b8; }
+.karafsa-warn    { color: #f5a524; }
+.karafsa-danger  { color: #ef4444; }
+.karafsa-accent  { color: #367bf0; }

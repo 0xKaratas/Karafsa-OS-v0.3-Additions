@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=karaFSA Menu
+Comment=karaFSA baslatici menu
+Exec=karafsa-menu
+Icon=karafsa-hat
+Terminal=false
+Categories=Utility;

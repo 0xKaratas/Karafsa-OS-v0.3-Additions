@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# karafsa-firstboot — ilk acilis kurulum sihirbazi (Windows OOBE tarzi)
+#
+# Calisma mantigi: canli/varsayilan oturumda sifre istemeden acilir
+# (varsayilan hesapta onceden parola olmasina gerek yok); sihirbazin
+# kendisi son adimda GERCEK kullanici hesabini ve sifresini olusturur.
+#
+# i3 baglamasi (themes/i3.config): `exec --no-startup-id karafsa-firstboot`
+# ile her oturum acilisinda tetiklenir; /var/lib/karafsa/.firstboot-done
+# varsa hemen ve sessizce cikar, bu yuzden tekrar tekrar calismaz.
+#
+# Tekrar calistirmak icin: karafsa-firstboot --force
+set -u
+
+MARK="/var/lib/karafsa/.firstboot-done"
+LOG="/var/log/karafsa/firstboot.log"
+W=640
+FORCE=0
+[ "${1:-}" = "--force" ] && FORCE=1
+
+mkdir -p "$(dirname "$LOG")" 2>/dev/null
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG" 2>/dev/null; }
+
+if [ -f "$MARK" ] && [ "$FORCE" -ne 1 ]; then
+  exit 0
+fi
+
+if ! command -v zenity >/dev/null 2>&1; then
+  log "zenity bulunamadi, sihirbaz atlandi (build/30-essentials.sh calistirildi mi?)"
+  exit 0
+fi
+
+step_welcome() {
+  zenity --question --width="$W" --title="karaFSA OS" \
+    --text="<b>karaFSA OS'e hoş geldiniz</b>\n\nBirkaç adımda sistemini hazırlayalım: klavye, saat dilimi,\nkullanıcı hesabı ve ağ bağlantısı.\n\nİstediğin an 'İptal' ile çıkabilir, daha sonra terminalden\n<tt>karafsa-firstboot --force</tt> ile tekrar başlatabilirsin." \
+    --ok-label="Devam" --cancel-label="İptal"
+}
+
+step_locale() {
+  local sel kbd
+  sel=$(zenity --list --width="$W" --height=320 --title="Dil ve Klavye" \
+    --text="Klavye düzenini seç:" --radiolist \
+    --column="Seç" --column="Düzen" \
+    TRUE "tr — Türkçe Q" FALSE "us — English (US)" \
+    FALSE "de — Deutsch" FALSE "diğer…") || return 1
+  case "$sel" in
+    tr*) kbd=tr ;;
+    us*) kbd=us ;;
+    de*) kbd=de ;;
+    *)   kbd=$(zenity --entry --title="Klavye" \
+               --text="setxkbmap düzen kodu (örn. fr, it, gb):" \
+               --entry-text "us") ;;
+  esac
+  if [ -n "${kbd:-}" ]; then
+    setxkbmap "$kbd" 2>/dev/null && log "klavye: $kbd"
+  fi
+}
+
+step_timezone() {
+  local sel
+  sel=$(zenity --list --width="$W" --height=320 --title="Saat Dilimi" \
+    --text="Saat dilimini seç:" --radiolist \
+    --column="Seç" --column="Bölge" \
+    TRUE "Europe/Istanbul" FALSE "Europe/Berlin" \
+    FALSE "Europe/London" FALSE "UTC" FALSE "diğer…") || return 1
+  if [ "$sel" = "diğer…" ]; then
+    sel=$(zenity --entry --title="Saat Dilimi" \
+      --text="IANA saat dilimi (örn. America/New_York):" --entry-text "UTC")
+  fi
+  if [ -n "${sel:-}" ]; then
+    if printf 'set-timezone\n%s\n' "$sel" | sudo -n /usr/local/sbin/karafsa-firstboot-helper 2>>"$LOG"; then
+      log "saat dilimi: $sel"
+    else
+      log "saat dilimi ayarlanamadi (sudoers kurali eksik olabilir): $sel"
+    fi
+  fi
+}
+
+step_account() {
+  local form uname pw1 pw2
+  while true; do
+    form=$(zenity --forms --width="$W" --title="Kullanıcı Hesabı" \
+      --text="Bu bilgisayar için kendi hesabını oluştur:" \
+      --add-entry="Kullanıcı adı" \
+      --add-password="Şifre" \
+      --add-password="Şifre (tekrar)") || return 1
+    IFS='|' read -r uname pw1 pw2 <<< "$form"
+    uname=$(echo "$uname" | tr -cd 'a-z0-9_-')
+    if [ -z "$uname" ]; then
+      zenity --error --width="$W" --text="Geçerli bir kullanıcı adı gir (küçük harf, rakam, _ veya -)."
+      continue
+    fi
+    if [ -z "$pw1" ] || [ "$pw1" != "$pw2" ]; then
+      zenity --error --width="$W" --text="Şifreler boş olamaz ve birbirini tutmalı."
+      continue
+    fi
+    if [ "${#pw1}" -lt 12 ]; then
+      zenity --error --width="$W" --text="Şifre en az 12 karakter olmalı."
+      continue
+    fi
+    if [[ "$pw1" == *"|"* || "$pw1" == *":"* ]]; then
+      zenity --error --width="$W" --text="Şifre | veya : karakterlerini içeremez."
+      continue
+    fi
+    break
+  done
+
+  if ! printf 'create-user\n%s\n%s\n' "$uname" "$pw1" | \
+      sudo -n /usr/local/sbin/karafsa-firstboot-helper 2>>"$LOG"; then
+    zenity --error --width="$W" \
+      --text="Hesap oluşturulamadı (yetki sorunu olabilir).\nAyrıntı: $LOG"
+    return 1
+  fi
+  log "hesap hazir: $uname"
+  echo "$uname" > /tmp/karafsa-firstboot-user 2>/dev/null
+}
+
+step_network() {
+  if command -v nm-connection-editor >/dev/null 2>&1; then
+    if zenity --question --width="$W" --title="Ağ Bağlantısı" \
+        --text="Wi-Fi veya ağ ayarlarını şimdi yapmak ister misin?" \
+        --ok-label="Ağ ayarlarını aç" --cancel-label="Daha sonra"; then
+      nm-connection-editor &
+      zenity --info --width="$W" --text="Ağ penceresini kapattığında devam edebilirsin." \
+        --ok-label="Devam"
+    fi
+  fi
+}
+
+step_finish() {
+  zenity --info --width="$W" --title="Hazır" \
+    --text="<b>Kurulum tamamlandı.</b>\n\nkaraFSA menüsü: <tt>\$mod+d</tt>\nAgent durumu: <tt>kai doctor</tt>"
+  mkdir -p "$(dirname "$MARK")" 2>/dev/null
+  if date +%s > "$MARK" 2>>"$LOG"; then
+    log "ilk kurulum tamamlandi"
+  else
+    log "UYARI: $MARK yazilamadi, sihirbaz her girişte tekrar acilacak"
+  fi
+}
+
+main() {
+  step_welcome || { log "kullanici 'hos geldin' ekraninda iptal etti"; exit 0; }
+  step_locale
+  step_timezone
+  if ! step_account; then
+    zenity --warning --width="$W" \
+      --text="Hesap oluşturulmadan sihirbaz kapatıldı.\nTekrar denemek için: karafsa-firstboot --force"
+    log "hesap adimi tamamlanmadan cikildi"
+    exit 0
+  fi
+  step_network
+  step_finish
+}
+
+main

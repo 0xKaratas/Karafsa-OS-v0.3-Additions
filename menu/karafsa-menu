@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# karafsa-menu — karaFSA OS baslatici menu (rofi -dmenu modu)
+# i3: bindsym $mod+d exec karafsa-menu
+set -u
+ROFI="rofi -dmenu -i -p"
+
+pick() {  # $1=prompt, stdin=secenekler -> stdout=secim
+  $ROFI "$1"
+}
+
+notify() { command -v notify-send >/dev/null && notify-send "karaFSA" "$1"; }
+
+agent_status() {
+  S="${KARAFSA_SOCK:-/run/karafsa/agent.sock}"
+  if [ -S "$S" ]; then
+    printf '{"cmd":"status"}\n' | socat -T2 - UNIX-CONNECT:"$S" 2>/dev/null \
+      | python3 -m json.tool 2>/dev/null \
+      || notify-send "karaFSA" "yanit okunamadi"
+  else
+    notify "agentd kapali — 'kai status' ile kontrol et"
+  fi
+}
+
+tools_menu() {
+  C=$(printf '%s\n' \
+    "nmap - ag taramasi" "metasploit framework" "searchsploit - exploit db" \
+    "burpsuite" "wireshark" "sqlmap" "nikto" "ffuf" "hydra" \
+    "crackmapexec / netexec" "responder" "bloodhound" \
+    "geriye don" | pick "arac")
+  case "$C" in
+    nmap*)        exec kitty -e bash -c "echo 'nmap -sC -sV <hedef>'; exec bash" ;;
+    metasploit*)  exec kitty -e msfconsole ;;
+    searchsploit*) exec kitty -e bash -c "searchsploit \$1; exec bash" _ ;;
+    burpsuite*)   exec burpsuite ;;
+    wireshark*)   exec wireshark ;;
+    sqlmap*)      exec kitty -e bash -c "echo 'sqlmap -u <url>'; exec bash" ;;
+    nikto*)       exec kitty -e bash -c "echo 'nikto -h <hedef>'; exec bash" ;;
+    ffuf*)        exec kitty -e bash -c "echo 'ffuf -u https://hedef/FUZZ -w <sozluk>'; exec bash" ;;
+    hydra*)       exec kitty -e bash -c "echo 'hydra -l <kullanici> -P <sozluk> <hedef> <servis>'; exec bash" ;;
+    crackmapexec*|netexec*) exec kitty -e bash -c "echo 'netexec smb <hedef>'; exec bash" ;;
+    responder*)   exec kitty -e bash -c "echo 'sudo responder -I eth0'; exec bash" ;;
+    bloodhound*)  exec kitty -e bash -c "echo 'bloodhound-ce-python / neo4j'; exec bash" ;;
+    *)            : ;;
+  esac
+}
+
+main() {
+  C=$(printf '%s\n' \
+    "Terminal (kitty)" "Dosyalar (pcmanfm)" "Web (firefox)" "---" \
+    "Agent: durum" "Agent: gunluk" "Agent: doctor" "---" \
+    "Tor: yonlendirme AC" "Tor: yonlendirme KAPAT" "Tor: yeni devre" "---" \
+    "Araclar" "Sistem: monitor" "Sistem: ag" "Sistem: ayarlar" \
+    "Sistem: kurulum sihirbazini tekrar calistir" "---" \
+    "Cikis (i3)" | pick "karaFSA")
+  case "$C" in
+    "Terminal"*)       exec kitty ;;
+    "Dosyalar"*)       exec pcmanfm ;;
+    "Web"*)            exec firefox ;;
+    "Agent: durum"*)   agent_status ;;
+    "Agent: gunluk"*)  exec kitty -e sh -c "kai log" ;;
+    "Agent: doctor"*)  exec kitty -e sh -c "kai doctor; echo; read -r -p 'Enter...' x" ;;
+    "Tor: yonlendirme AC"*)      exec kitty -e sh -c "sudo tor/tor-route.sh on; read -r -p 'Enter...' x" ;;
+    "Tor: yonlendirme KAPAT"*)   exec kitty -e sh -c "sudo tor/tor-route.sh off; read -r -p 'Enter...' x" ;;
+    "Tor: yeni devre"*)          exec kitty -e sh -c "tor/newnym.sh; read -r -p 'Enter...' x" ;;
+    "Araclar"*)        tools_menu ;;
+    "Sistem: monitor"*) exec kitty -e btop ;;
+    "Sistem: ag"*)     exec kitty -e sh -c "ip a; echo; ss -tulpn 2>/dev/null | head -30; read -r -p 'Enter...' x" ;;
+    "Sistem: ayarlar"*) exec lxappearance ;;
+    "Sistem: kurulum sihirbazini tekrar calistir"*) exec karafsa-firstboot --force ;;
+    "Cikis"*)          i3-msg exit ;;
+    *)                 : ;;
+  esac
+}
+main
